@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>عجلة حظ مآب — تخفيضات نهاية السنة</title>
+  <style>
+    :root {
+      --bg-dark: #0A1624;
+      --bg-grad: #2B3B4E;
+      --cyan: #22B8CF;
+      --gold: #F5C451;
+      --white: #FFFFFF;
+      --muted: #B9C8D9;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: radial-gradient(circle at top, var(--bg-grad) 0%, var(--bg-dark) 70%);
+      color: var(--white);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      text-align: center;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(10, 22, 36, 0.88);
+      border: 1px solid rgba(34, 184, 207, 0.35);
+      border-radius: 24px;
+      padding: 24px 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(34, 184, 207, 0.16);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    h1 { font-size: 22px; margin-bottom: 6px; }
+    p.sub { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+    .wheel-wrap {
+      position: relative;
+      width: 300px;
+      height: 300px;
+      margin: 0 auto 18px;
+    }
+    .pointer {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0; height: 0;
+      border-left: 15px solid transparent;
+      border-right: 15px solid transparent;
+      border-top: 28px solid var(--gold);
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5));
+      z-index: 5;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      box-shadow: 0 0 0 6px rgba(34, 184, 207, 0.35), 0 0 28px rgba(34, 184, 207, 0.25);
+    }
+    .spin-btn {
+      width: 100%;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--cyan), #138599);
+      color: var(--white);
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .spin-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .result-box {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: none;
+    }
+    .result-box.show { display: block; }
+    .prize { font-size: 26px; font-weight: 900; color: var(--gold); margin: 4px 0; }
+    .code { font-size: 13px; color: var(--cyan); margin-bottom: 12px; }
+    .wa-links { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .wa-btn {
+      flex: 1 1 140px;
+      text-decoration: none;
+      background: #1fa855;
+      color: #fff;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .note { margin-top: 14px; font-size: 12px; color: var(--muted); }
+    .brand-reset {
+      margin-top: 16px;
+      font-size: 13px;
+      color: var(--muted);
+      user-select: none;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">تخفيضات نهاية السنة • ممنوع الغش 😉</div>
+    <h1>عجلة حظ مآب</h1>
+    <p class="sub">لفّة وحدة بس، والنتيجة الذهبية 30% موجودة مرة واحدة!</p>
+
+    <div class="wheel-wrap">
+      <div class="pointer"></div>
+      <canvas id="wheel" width="600" height="600"></canvas>
+    </div>
+
+    <button id="spinBtn" class="spin-btn">دوّر العجلة الآن</button>
+
+    <div id="resultBox" class="result-box">
+      <div>نسبة الخصم الخاصة بيك:</div>
+      <div id="prizeText" class="prize"></div>
+      <div id="codeText" class="code"></div>
+      <div class="wa-links">
+        <a id="wa1" class="wa-btn" target="_blank" rel="noopener">واتساب 092-5851282</a>
+        <a id="wa2" class="wa-btn" target="_blank" rel="noopener">واتساب 092-0207015</a>
+      </div>
+    </div>
+
+    <p class="note">صوّر الشاشة مع السلة (أو سكرين بريستو بدون دفع) ودزها لنا.</p>
+    <div id="brandReset" class="brand-reset">مآب لكماليات وإكسسوارات الهاتف</div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "maab_wheel_spin_v1";
+    const segments = [
+      { label: "30%", color: "#F5C451", textColor: "#0A1624", isGold: true, weight: 4 },
+      { label: "10%", color: "#15293E", textColor: "#FFFFFF", weight: 30 },
+      { label: "15%", color: "#1D4E6B", textColor: "#FFFFFF", weight: 25 },
+      { label: "5%",  color: "#102030", textColor: "#FFFFFF", weight: 25 },
+      { label: "20%", color: "#22B8CF", textColor: "#0A1624", weight: 12 },
+      { label: "10%", color: "#18364F", textColor: "#FFFFFF", weight: 20 },
+      { label: "25%", color: "#2B3B4E", textColor: "#FFFFFF", weight: 6 },
+      { label: "5%",  color: "#0E1C2B", textColor: "#FFFFFF", weight: 20 }
+    ];
+
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const spinBtn = document.getElementById("spinBtn");
+    const resultBox = document.getElementById("resultBox");
+    const prizeText = document.getElementById("prizeText");
+    const codeText = document.getElementById("codeText");
+    const wa1 = document.getElementById("wa1");
+    const wa2 = document.getElementById("wa2");
+    const brandReset = document.getElementById("brandReset");
+
+    const count = segments.length;
+    const arc = (Math.PI * 2) / count;
+    let currentAngle = 0;
+    let spinning = false;
+    let resetClicks = 0;
+
+    function drawWheel(angle) {
+      const r = canvas.width / 2;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = 0; i < count; i++) {
+        const start = angle + i * arc;
+        const end = start + arc;
+        const seg = segments[i];
+
+        ctx.beginPath();
+        ctx.moveTo(r, r);
+        ctx.arc(r, r, r - 8, start, end);
+        ctx.closePath();
+        ctx.fillStyle = seg.color;
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = seg.isGold ? "#FFF3C4" : "#0A1624";
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(r, r);
+        ctx.rotate(start + arc / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = seg.textColor;
+        ctx.font = seg.isGold ? "900 44px Tahoma, sans-serif" : "800 36px Tahoma, sans-serif";
+        ctx.fillText(seg.isGold ? "★ 30%" : seg.label, r - 36, 14);
+        ctx.restore();
+      }
+
+      ctx.beginPath();
+      ctx.arc(r, r, 46, 0, Math.PI * 2);
+      ctx.fillStyle = "#0A1624";
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "#22B8CF";
+      ctx.stroke();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "800 22px Tahoma, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("مآب", r, r);
+    }
+
+    function pickWeightedIndex() {
+      const total = segments.reduce((s, x) => s + x.weight, 0);
+      let rnd = Math.random() * total;
+      for (let i = 0; i < segments.length; i++) {
+        rnd -= segments[i].weight;
+        if (rnd <= 0) return i;
+      }
+      return 1;
+    }
+
+    function showResult(data) {
+      prizeText.textContent = data.label + " خصم";
+      codeText.textContent = "كود التحقق: " + data.code;
+      const msg = encodeURIComponent(`مرحباً مآب، طلعلي في عجلة الحظ خصم ${data.label} (كود: ${data.code})`);
+      wa1.href = `https://wa.me/218925851282?text=${msg}`;
+      wa2.href = `https://wa.me/218920207015?text=${msg}`;
+      resultBox.classList.add("show");
+      spinBtn.disabled = true;
+      spinBtn.textContent = "تم استخدام المحاولة";
+    }
+
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try { showResult(JSON.parse(saved)); } catch (_) {}
+    }
+
+    spinBtn.addEventListener("click", () => {
+      if (spinning || localStorage.getItem(STORAGE_KEY)) return;
+      spinning = true;
+      spinBtn.disabled = true;
+
+      const idx = pickWeightedIndex();
+      const segCenter = idx * arc + arc / 2;
+      const pointerAngle = (Math.PI * 1.5 - segCenter + Math.PI * 4) % (Math.PI * 2);
+      const extraSpins = Math.PI * 2 * 6;
+      const targetAngle = currentAngle + extraSpins + ((pointerAngle - currentAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+
+      const startTime = performance.now();
+      const duration = 4200;
+      const startAngle = currentAngle;
+
+      function animate(now) {
+        const t = Math.min((now - startTime) / duration, 1);
+        const ease = 1 - Math.pow(1 - t, 4);
+        currentAngle = startAngle + (targetAngle - startAngle) * ease;
+        drawWheel(currentAngle);
+
+        if (t < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          spinning = false;
+          const code = "MAAB-" + Math.random().toString(36).substring(2, 6).toUpperCase();
+          const payload = { label: segments[idx].label, code };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          showResult(payload);
+        }
+      }
+      requestAnimationFrame(animate);
+    });
+
+    brandReset.addEventListener("click", () => {
+      resetClicks++;
+      if (resetClicks >= 5) {
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+      }
+    });
+
+    drawWheel(currentAngle);
+  </script>
+</body>
+</html>
